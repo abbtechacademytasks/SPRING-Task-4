@@ -25,7 +25,12 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, RestAuthenticationEntryPoint entryPoint, RestAccessDeniedHandler accessDeniedHandler) throws Exception {
+        http.exceptionHandling(exception -> exception
+                .authenticationEntryPoint(entryPoint)
+                .accessDeniedHandler(accessDeniedHandler)
+        );
+
         http.authorizeHttpRequests(auth -> auth
             .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
             .anyRequest().authenticated()
