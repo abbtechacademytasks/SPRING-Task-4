@@ -42,6 +42,13 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.yaml
     contexts: dev
 
+app:
+  security:
+    admin:
+      username: ${ADMIN_USERNAME:admin}
+      email: ${ADMIN_EMAIL:admin@school.az}
+      password: ${ADMIN_PASSWORD:}
+
 logging:
   pattern:
     level: "%5p [%X{traceId:-}]"

@@ -56,7 +56,10 @@ public enum ErrorCode {
     INVALID_COURSE_IDS("ERR-2104", "error.course.invalidIds", HttpStatus.BAD_REQUEST),
     EMPLOYEE_SALARY_LIMIT("ERR-2303", "error.employee.salaryLimit", HttpStatus.CONFLICT),
     INVALID_RAISE_PERCENT("ERR-2304", "error.employee.raisePercent", HttpStatus.BAD_REQUEST),
-    INVALID_RAISE_AMOUNT("ERR-2305", "error.employee.raiseAmount", HttpStatus.BAD_REQUEST);
+    INVALID_RAISE_AMOUNT("ERR-2305", "error.employee.raiseAmount", HttpStatus.BAD_REQUEST),
+
+    ACCOUNT_USERNAME_EXISTS("ERR-2711", "error.account.usernameExists", HttpStatus.CONFLICT),
+    ACCOUNT_EMAIL_EXISTS("ERR-2712", "error.account.emailExists", HttpStatus.CONFLICT);
 
     private final String code;
     private final String messageKey;
