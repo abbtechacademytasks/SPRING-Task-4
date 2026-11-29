@@ -42,6 +42,16 @@ public class AuthToken {
     @Column(name = "issued_at", nullable = false)
     private Instant issuedAt;
 
+    @Column(name = "session_started_at", nullable = false)
+    private Instant sessionStartedAt;
+
+    @PrePersist
+    private void defaultSessionStart() {
+        if (sessionStartedAt == null) {
+            sessionStartedAt = issuedAt;
+        }
+    }
+
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
