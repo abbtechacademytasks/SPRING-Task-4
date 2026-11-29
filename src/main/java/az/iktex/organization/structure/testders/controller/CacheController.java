@@ -1,5 +1,6 @@
 package az.iktex.organization.structure.testders.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import io.swagger.v3.oas.annotations.tags.Tags;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,6 +31,7 @@ public class CacheController {
             summary = "Clear shared caches",
             description = "Evicts all Hibernate cache regions."
     )
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void clearCache() {
@@ -40,6 +42,7 @@ public class CacheController {
             summary = "Reset cache statistics",
             description = "Resets Hibernate statistics counters."
     )
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/stats")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resetStats() {
@@ -50,6 +53,7 @@ public class CacheController {
             summary = "Clear entity cache",
             description = "Unknown region returns 400 (ERR-1012)."
     )
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{region}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void clearEntityCache(

@@ -1,5 +1,6 @@
 package az.iktex.organization.structure.testders.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import az.iktex.organization.structure.testders.request.StudentRequest;
 import az.iktex.organization.structure.testders.response.StudentResponse;
 import az.iktex.organization.structure.testders.service.StudentService;
@@ -83,6 +84,7 @@ public class StudentController {
             summary = "Delete student",
             description = "Missing student returns 404 (ERR-2000)."
     )
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable("id") Long id) {
@@ -103,6 +105,7 @@ public class StudentController {
             summary = "Unenroll student",
             description = "Missing student or course returns 404 (ERR-2000/ERR-2100), absent enrollment 409 (ERR-2002)."
     )
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{studentId}/courses/{courseId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unenroll(@PathVariable("studentId") Long studentId, @PathVariable("courseId") Long courseId) {

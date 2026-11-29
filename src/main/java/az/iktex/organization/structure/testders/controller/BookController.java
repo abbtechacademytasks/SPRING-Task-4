@@ -1,5 +1,6 @@
 package az.iktex.organization.structure.testders.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -71,6 +72,7 @@ public class BookController {
             summary = "Delete book",
             description = "Missing book returns 404 (ERR-2500)."
     )
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable("id") Long id) {
@@ -91,6 +93,7 @@ public class BookController {
             summary = "Unlink author from book",
             description = "Missing link returns 404 (ERR-2503)."
     )
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{bookId}/authors/{authorId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeAuthor(@PathVariable("bookId") Long bookId, @PathVariable("authorId") Long authorId) {
