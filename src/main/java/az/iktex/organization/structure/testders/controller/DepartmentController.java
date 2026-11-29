@@ -1,5 +1,6 @@
 package az.iktex.organization.structure.testders.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import az.iktex.organization.structure.testders.request.DepartmentRequest;
@@ -70,6 +71,7 @@ public class DepartmentController {
             summary = "Delete department",
             description = "Missing department returns 404 (ERR-2200), existing employees 409 (ERR-2203)."
     )
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable("id") Long id) {
