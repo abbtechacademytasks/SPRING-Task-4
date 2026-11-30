@@ -1,5 +1,56 @@
 # SPRING-Task-4
 
+
+## Task 24 · JWT authentication
+
+PowerShell, Java 25 and the repository's PostgreSQL container:
+
+```powershell
+$env:JWT_SECRET = [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$env:ADMIN_PASSWORD = Read-Host "Password for the first admin" -MaskInput
+docker compose up -d --wait postgres
+.\gradlew.bat bootRun
+```
+
+Keep the same signing key between restarts if existing JWTs should remain valid.
+Provide the signing key and initial administrator password through the environment or the ignored
+`.env` file. PostgreSQL still requires the `POSTGRES_PASSWORD` described below. The first
+administrator is created only when `ADMIN_PASSWORD` is configured and no admin exists.
+Optional overrides are `ADMIN_USERNAME` and `ADMIN_EMAIL`. Swagger UI opens at
+[localhost:8080/test-demo/swagger-ui.html](http://localhost:8080/test-demo/swagger-ui.html).
+
+Register creates a USER. Login accepts a username or email and returns a 15-minute access
+token and a seven-day refresh token. Send only the access token as `Authorization: Bearer <token>`.
+POST a refresh token to `/api/auth/refresh`. Refresh rotates the pair under the same session
+ID. Logout revokes both tokens for that session. PostgreSQL stores token identifiers and
+metadata. Account, role and enabled state are read from the database for authenticated requests.
+Domain DELETE endpoints require ADMIN. The session DELETE endpoint lets an authenticated account
+revoke its own session. Cache, transaction and isolation demo routes require ADMIN.
+
+The account row is locked before issuing, rotating or revoking a session to serialize operations
+on that account. Blacklist insertion uses a named PostgreSQL `ON CONFLICT DO NOTHING` so a
+duplicate JTI cannot leave the current transaction aborted. Refresh reuse commits revocation
+using a narrowly scoped `noRollbackFor` on `RefreshReuseException`.
+
+Bonus behavior: the local Caffeine cache keeps only confirmed revocations for one minute and
+updates after commit. Negative lookups always go to PostgreSQL, so a second instance cannot cache
+a stale “not revoked.” Five consecutive failed attempts lock an active account for 15 minutes.
+A successful login resets the count.
+
+Run the full acceptance script against an isolated database while the Compose postgres service
+is healthy. The script starts APIs on loopback ports 18089 and 18090, uses random test credentials,
+prints only sanitized results and removes its own database on exit.
+
+```powershell
+.\gradlew.bat test bootJar
+python -X utf8 scripts/task24/verify.py
+```
+
+[PostgreSQL logout screenshot](docs/task24/evidence/logout-postgres.jpg) ·
+[PostgreSQL logout evidence](docs/task24/evidence/logout-postgres.html) ·
+[Code walkthrough](docs/task24/LEARNING_HANDOFF.md)
+
+
 Task23: [hesabat, PR-lər və Swagger ekran görüntüləri](docs/task23/README.md).
 
 Swagger: http://localhost:8080/test-demo/swagger-ui.html

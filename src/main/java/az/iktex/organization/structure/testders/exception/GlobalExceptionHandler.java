@@ -20,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -58,7 +59,7 @@ public class GlobalExceptionHandler {
             Map<String, String> errors,
             Object... args
     ) {
-        logError(request, exception, errorCode, errors, args);
+        logError(request, exception, errorCode, errors);
         String key = errorCode.getMessageKey();
         String message = messageSource.getMessage(
                 key,
@@ -83,22 +84,20 @@ public class GlobalExceptionHandler {
             HttpServletRequest request,
             Exception exception,
             ErrorCode errorCode,
-            Map<String, String> errors,
-            Object... args
+            Map<String, String> errors
     ) {
-        String message = "%s %s -> %d %s (%s) [%s] args=%s fields=%s".formatted(
+        String message = "%s %s -> %d %s (%s) [%s] fields=%s".formatted(
                 request.getMethod(),
                 request.getRequestURI(),
                 errorCode.getStatus().value(),
                 errorCode.getCode(),
                 errorCode.getMessageKey(),
                 exception.getClass().getSimpleName(),
-                java.util.Arrays.toString(args),
                 errors.keySet()
         );
 
         if (errorCode.getStatus().is5xxServerError()) {
-            log.error(message, exception);
+            log.error(message);
         } else {
             log.warn(message);
         }
@@ -191,6 +190,11 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         return build(request, exception, ErrorCode.AUTH_ACCOUNT_DISABLED, Map.of());
+    }
+
+    @ExceptionHandler(LockedException.class)
+    public ResponseEntity<ErrorResponse> handleLockedAccount(LockedException exception, HttpServletRequest request) {
+        return build(request, exception, ErrorCode.AUTH_ACCOUNT_LOCKED, Map.of());
     }
 
     @ExceptionHandler(AccessDeniedException.class)

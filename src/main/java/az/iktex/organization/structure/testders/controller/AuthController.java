@@ -10,6 +10,7 @@ import az.iktex.organization.structure.testders.response.SessionResponse;
 import az.iktex.organization.structure.testders.security.AuthPrincipal;
 import az.iktex.organization.structure.testders.service.AccountRegistrationService;
 import az.iktex.organization.structure.testders.service.AuthService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -26,17 +27,20 @@ public class AuthController {
     private final AccountRegistrationService registrationService;
     private final AuthService authService;
 
+    @SecurityRequirements
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public AccountResponse register(@Valid @RequestBody RegisterRequest request) {
         return registrationService.register(request);
     }
 
+    @SecurityRequirements
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }
 
+    @SecurityRequirements
     @PostMapping("/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest request) {
         return authService.refresh(request.refreshToken());
