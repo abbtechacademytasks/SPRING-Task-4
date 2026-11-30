@@ -21,3 +21,5 @@ databaseChangeLog:
       file: db/changelog/changes/009-create-token-tables.yaml
   - include:
       file: db/changelog/changes/010-add-session-start.yaml
+  - include:
+      file: db/changelog/changes/011-add-account-lockout.yaml
