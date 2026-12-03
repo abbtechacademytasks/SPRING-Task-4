@@ -1,5 +1,21 @@
 # SPRING-Task-4
 
+## Task 25 · Service unit tests
+
+Run the service unit tests and coverage gate with Java 25:
+
+```powershell
+.\gradlew.bat serviceCoverageVerification
+```
+
+This command runs the tests in `src/test/java/az/iktex/organization/structure/testders/service`
+without starting Spring or PostgreSQL. It builds an HTML report at
+`build/reports/jacoco/serviceCoverageReport/html/index.html` and fails if any production class
+in `service` has a missed line, branch, instruction or method. Use `.\gradlew.bat check`
+to run the full test suite as well.
+
+[Coverage results and walkthrough](docs/task25/README.md)
+
 
 ## Task 24 · JWT authentication
 
