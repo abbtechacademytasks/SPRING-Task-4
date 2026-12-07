@@ -44,6 +44,7 @@ spring:
 
 app:
   security:
+    token-cleanup-cron: "${TOKEN_CLEANUP_CRON:0 0 * * * *}"
     admin:
       username: ${ADMIN_USERNAME:admin}
       email: ${ADMIN_EMAIL:admin@school.az}

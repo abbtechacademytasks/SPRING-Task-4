@@ -17,3 +17,5 @@ databaseChangeLog:
       file: db/changelog/changes/100-seed-data.yaml
   - include:
       file: db/changelog/changes/008-create-accounts.yaml
+  - include:
+      file: db/changelog/changes/009-create-token-tables.yaml
