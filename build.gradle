@@ -1,5 +1,6 @@
 plugins {
     id 'java'
+    id 'jacoco'
     id 'org.springframework.boot' version '4.1.2'
     id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -59,4 +60,52 @@ tasks.named('test') {
 
 tasks.named('compileJava', JavaCompile) {
     options.compilerArgs += ['-Amapstruct.defaultInjectionStrategy=constructor']
+}
+
+def serviceTests = tasks.register('serviceTest', Test) {
+    description = 'Runs the service unit tests without Spring or a database.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter {
+        includeTestsMatching 'az.iktex.organization.structure.testders.service.*Tests'
+    }
+}
+
+def serviceClasses = sourceSets.main.output.classesDirs.asFileTree.matching {
+    include '**/testders/service/**/*.class'
+}
+
+def serviceReport = tasks.register('serviceCoverageReport', JacocoReport) {
+    dependsOn serviceTests
+    executionData serviceTests.get()
+    classDirectories.from serviceClasses
+    sourceDirectories.from sourceSets.main.allJava.srcDirs
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+def serviceCoverage = tasks.register('serviceCoverageVerification', JacocoCoverageVerification) {
+    dependsOn serviceReport
+    executionData serviceTests.get()
+    classDirectories.from serviceClasses
+    violationRules {
+        rule {
+            element = 'CLASS'
+            ['LINE', 'BRANCH', 'INSTRUCTION', 'METHOD'].each { metric ->
+                limit {
+                    counter = metric
+                    value = 'MISSEDCOUNT'
+                    maximum = 0
+                }
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn serviceCoverage
 }

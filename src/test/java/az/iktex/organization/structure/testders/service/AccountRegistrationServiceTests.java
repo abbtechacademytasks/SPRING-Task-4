@@ -1,4 +1,4 @@
-package az.iktex.organization.structure.testders;
+package az.iktex.organization.structure.testders.service;
 
 import az.iktex.organization.structure.testders.entity.Account;
 import az.iktex.organization.structure.testders.enums.ErrorCode;
@@ -6,7 +6,6 @@ import az.iktex.organization.structure.testders.enums.Role;
 import az.iktex.organization.structure.testders.exception.InvalidRequestException;
 import az.iktex.organization.structure.testders.repository.AccountRepository;
 import az.iktex.organization.structure.testders.request.RegisterRequest;
-import az.iktex.organization.structure.testders.service.AccountRegistrationService;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -66,5 +65,15 @@ class AccountRegistrationServiceTests {
         assertThatThrownBy(() -> service.register(request))
                 .isInstanceOfSatisfying(InvalidRequestException.class,
                         error -> assertThat(error.getErrorCode()).isEqualTo(expected));
+    }
+
+    @Test
+    void mapsADataIntegrityFailureWithoutAKnownCause() {
+        when(repository.saveAndFlush(any(Account.class)))
+                .thenThrow(new DataIntegrityViolationException("database failure"));
+
+        assertThatThrownBy(() -> service.register(request))
+                .isInstanceOfSatisfying(InvalidRequestException.class,
+                        error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.DATA_INTEGRITY_VIOLATION));
     }
 }
