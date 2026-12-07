@@ -31,8 +31,7 @@ public class AccountRegistrationService {
 
         try {
             Account saved = accountRepository.saveAndFlush(account);
-            return new AccountResponse(saved.getId(), saved.getUsername(), saved.getEmail(),
-                    saved.getRole(), saved.isEnabled(), saved.getCreatedAt());
+            return AccountResponse.from(saved);
         } catch (DataIntegrityViolationException exception) {
             // The database constraint also handles two simultaneous registrations.
             if (exception.getCause() instanceof ConstraintViolationException violation) {
