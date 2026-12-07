@@ -43,6 +43,11 @@ spring:
     contexts: dev
 
 app:
+  jwt:
+    secret: ${JWT_SECRET:}
+    issuer: school-api
+    access-token-ttl: ${JWT_ACCESS_TTL:15m}
+    refresh-token-ttl: ${JWT_REFRESH_TTL:7d}
   security:
     token-cleanup-cron: "${TOKEN_CLEANUP_CRON:0 0 * * * *}"
     admin:
@@ -52,7 +57,7 @@ app:
 
 logging:
   pattern:
-    level: "%5p [%X{traceId:-}]"
+    level: "%5p [%X{traceId:-}] [%X{username:-anonymous}]"
   file:
     name: logs/app.log
   level:
