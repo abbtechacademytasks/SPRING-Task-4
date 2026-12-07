@@ -1,5 +1,10 @@
 package az.iktex.organization.structure.testders.logging;
 
+import az.iktex.organization.structure.testders.request.ChangePasswordRequest;
+import az.iktex.organization.structure.testders.request.LoginRequest;
+import az.iktex.organization.structure.testders.request.RefreshRequest;
+import az.iktex.organization.structure.testders.request.RegisterRequest;
+import az.iktex.organization.structure.testders.response.AuthResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
@@ -43,18 +48,21 @@ public class LoggingAspect {
             Object result = pjp.proceed();
 
             long duration = (System.nanoTime() - started) / 1_000_000;
-            log.atLevel(level).log("<-- {} ({} ms)", method, duration);
+            if (result instanceof AuthResponse authResponse) {
+                log.atLevel(level).log("<-- {} ({} ms) {}", method, duration, authResponse);
+            } else {
+                log.atLevel(level).log("<-- {} ({} ms)", method, duration);
+            }
 
             return result;
         } catch (Throwable exception) {
             long duration = (System.nanoTime() - started) / 1_000_000;
 
             log.atLevel(level).log(
-                    "<x- {} ({} ms) {}: {}",
+                    "<x- {} ({} ms) {}",
                     method,
                     duration,
-                    exception.getClass().getSimpleName(),
-                    exception.getMessage()
+                    exception.getClass().getSimpleName()
             );
 
             throw exception;
@@ -65,6 +73,10 @@ public class LoggingAspect {
                 .map(argument -> {
                     if (argument == null) {
                         return "null";
+                    }
+                    if (argument instanceof RegisterRequest || argument instanceof LoginRequest
+                            || argument instanceof ChangePasswordRequest || argument instanceof RefreshRequest) {
+                        return argument.toString();
                     }
                     if (argument instanceof Number || argument instanceof Boolean
                             || argument instanceof Enum<?>) {

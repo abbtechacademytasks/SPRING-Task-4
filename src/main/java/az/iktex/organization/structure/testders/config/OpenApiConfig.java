@@ -15,15 +15,27 @@ import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+
+import java.util.List;
+import java.util.Set;
 
 import java.util.Map;
 
 @Configuration
 public class OpenApiConfig {
 
+    private static final String BEARER_AUTH = "bearerAuth";
+    private static final Set<String> PUBLIC_AUTH_PATHS =
+            Set.of("/api/auth/register", "/api/auth/login", "/api/auth/refresh");
+
     @Bean
     public OpenAPI schoolApi() {
         return new OpenAPI()
+                .components(new Components().addSecuritySchemes(BEARER_AUTH,
+                        new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
+                .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH))
                 .info(new Info()
                         .title("School API")
                         .version("1.0")
@@ -69,13 +81,29 @@ public class OpenApiConfig {
                     .read(ErrorResponse.class)
                     .forEach(openApi.getComponents()::addSchemas);
 
-            openApi.getPaths().values().forEach(path ->
-                    path.readOperations().forEach(operation -> {
+            openApi.getPaths().forEach((route, path) ->
+                    path.readOperationsMap().forEach((method, operation) -> {
                         operation.getResponses()
                                 .addApiResponse("400", errorResponse("Bad Request", ErrorCode.VALIDATION_ERROR))
                                 .addApiResponse("404", errorResponse("Not Found", ErrorCode.URL_NOT_FOUND))
                                 .addApiResponse("409", errorResponse("Conflict", ErrorCode.DATA_INTEGRITY_VIOLATION))
                                 .addApiResponse("500", errorResponse("Internal Server Error", ErrorCode.INTERNAL_ERROR));
+                        if (PUBLIC_AUTH_PATHS.contains(route)) {
+                            operation.setSecurity(List.of());
+                            if (route.endsWith("/login")) {
+                                operation.getResponses()
+                                        .addApiResponse("401", errorResponse("Unauthorized", ErrorCode.AUTH_BAD_CREDENTIALS))
+                                        .addApiResponse("403", errorResponse("Disabled account", ErrorCode.AUTH_ACCOUNT_DISABLED));
+                            } else if (route.endsWith("/refresh")) {
+                                operation.getResponses()
+                                        .addApiResponse("401", errorResponse("Unauthorized", ErrorCode.AUTH_TOKEN_INVALID))
+                                        .addApiResponse("403", errorResponse("Disabled account", ErrorCode.AUTH_ACCOUNT_DISABLED));
+                            }
+                        } else {
+                            operation.getResponses()
+                                    .addApiResponse("401", errorResponse("Unauthorized", ErrorCode.AUTH_UNAUTHORIZED))
+                                    .addApiResponse("403", errorResponse("Forbidden", ErrorCode.AUTH_ACCESS_DENIED));
+                        }
                     })
             );
         };

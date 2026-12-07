@@ -13,6 +13,7 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -37,6 +39,7 @@ class TokenBlacklistIntegrationTests {
     @Autowired private TokenBlacklistService service;
     @Autowired private EntityManager entityManager;
     @Autowired private PlatformTransactionManager transactionManager;
+    @Autowired private JdbcTemplate jdbc;
 
     @Test
     void recordsRevocationAndKeepsItsOriginalReasonOnRetry() {
@@ -89,6 +92,7 @@ class TokenBlacklistIntegrationTests {
         var firstHasWritten = new CountDownLatch(1);
         var secondIsStarting = new CountDownLatch(1);
         var allowFirstCommit = new CountDownLatch(1);
+        var secondBackend = new AtomicInteger();
 
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> transactions.executeWithoutResult(status -> {
@@ -99,10 +103,12 @@ class TokenBlacklistIntegrationTests {
             try {
                 await(firstHasWritten);
                 var second = executor.submit(() -> transactions.executeWithoutResult(status -> {
+                    secondBackend.set(jdbc.queryForObject("select pg_backend_pid()", Integer.class));
                     secondIsStarting.countDown();
                     service.blacklist(token, RevokeReason.ADMIN_REVOKE);
                 }));
                 await(secondIsStarting);
+                awaitPostgresLock(secondBackend.get());
                 allowFirstCommit.countDown();
                 first.get(10, TimeUnit.SECONDS);
                 second.get(10, TimeUnit.SECONDS);
@@ -126,6 +132,19 @@ class TokenBlacklistIntegrationTests {
                 accounts.deleteById(accountId);
             });
         }
+    }
+
+    private void awaitPostgresLock(int backendPid) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (System.nanoTime() < deadline) {
+            Integer blockers = jdbc.queryForObject(
+                    "select cardinality(pg_blocking_pids(?))", Integer.class, backendPid);
+            if (blockers != null && blockers > 0) {
+                return;
+            }
+            Thread.sleep(20);
+        }
+        throw new AssertionError("Second revocation did not wait for the PostgreSQL row lock");
     }
 
     private static void await(CountDownLatch latch) {

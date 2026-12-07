@@ -12,6 +12,9 @@ spring:
     url: jdbc:postgresql://localhost:5432/school_task21_db
     username: postgres
     password: ${POSTGRES_PASSWORD}
+    hikari:
+      data-source-properties:
+        logServerErrorDetail: false
   jpa:
     hibernate:
       ddl-auto: validate

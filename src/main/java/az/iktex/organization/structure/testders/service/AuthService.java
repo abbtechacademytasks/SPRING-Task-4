@@ -19,6 +19,8 @@ import az.iktex.organization.structure.testders.security.AuthPrincipal;
 import az.iktex.organization.structure.testders.security.jwt.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,12 +28,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
+
+    private static final int MAX_FAILED_LOGINS = 5;
+    private static final Duration LOCKOUT = Duration.ofMinutes(15);
 
     private final AuthenticationManager authenticationManager;
     private final AccountRepository accounts;
@@ -46,14 +52,42 @@ public class AuthService {
                 UsernamePasswordAuthenticationToken.unauthenticated(request.login(), request.password()));
     }
 
-    @Transactional
+    // Failed attempts must survive a credentials rejection.
+    @Transactional(noRollbackFor = {BadCredentialsException.class, LockedException.class})
     public AuthResponse login(LoginRequest request) {
         // Account writes and token issuance use the same lock order: account, then token rows.
-        accounts.findByLoginForUpdate(request.login());
-        String username = authenticate(request).getName();
-        Account account = accounts.findByUsername(username)
+        Account lockedAccount = accounts.findByLoginForUpdate(request.login()).orElse(null);
+        Instant now = Instant.now();
+        if (lockedAccount != null && lockedAccount.isEnabled() && lockedAccount.getLockedUntil() != null) {
+            if (lockedAccount.getLockedUntil().isAfter(now)) {
+                throw new LockedException("Account is temporarily locked");
+            }
+            resetLoginAttempts(lockedAccount);
+        }
+
+        Authentication authenticated;
+        try {
+            authenticated = authenticate(request);
+        } catch (BadCredentialsException exception) {
+            if (lockedAccount != null && lockedAccount.isEnabled()) {
+                int failures = lockedAccount.getFailedLoginAttempts() + 1;
+                lockedAccount.setFailedLoginAttempts(failures);
+                if (failures >= MAX_FAILED_LOGINS) {
+                    lockedAccount.setLockedUntil(now.plus(LOCKOUT));
+                    throw new LockedException("Account is temporarily locked");
+                }
+            }
+            throw exception;
+        }
+        Account account = accounts.findByUsername(authenticated.getName())
                 .orElseThrow(() -> new UnauthorizedException(ErrorCode.AUTH_BAD_CREDENTIALS));
+        resetLoginAttempts(account);
         return tokenService.issuePair(account, UUID.randomUUID().toString());
+    }
+
+    private static void resetLoginAttempts(Account account) {
+        account.setFailedLoginAttempts(0);
+        account.setLockedUntil(null);
     }
 
     // Only a completed reuse revocation commits with a 401. Other failures roll back.
