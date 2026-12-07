@@ -16,10 +16,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import az.iktex.organization.structure.testders.enums.ErrorCode;
 import az.iktex.organization.structure.testders.response.ErrorResponse;
 import org.slf4j.MDC;
-import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.LocaleResolver;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -31,6 +35,7 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     private final MessageSource messageSource;
+    private final LocaleResolver localeResolver;
 
     @ExceptionHandler(BaseException.class)
     public ResponseEntity<ErrorResponse> handleBase(
@@ -59,7 +64,7 @@ public class GlobalExceptionHandler {
                 key,
                 args,
                 key,
-                LocaleContextHolder.getLocale()
+                localeResolver.resolveLocale(request)
         );
 
         ErrorResponse response = new ErrorResponse(
@@ -170,6 +175,30 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         return build(request, exception, ErrorCode.TRANSACTION_STATE, Map.of());
+    }
+
+    @ExceptionHandler({BadCredentialsException.class, UsernameNotFoundException.class})
+    public ResponseEntity<ErrorResponse> handleBadCredentials(
+            Exception exception,
+            HttpServletRequest request
+    ) {
+        return build(request, exception, ErrorCode.AUTH_BAD_CREDENTIALS, Map.of());
+    }
+
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ErrorResponse> handleDisabledAccount(
+            DisabledException exception,
+            HttpServletRequest request
+    ) {
+        return build(request, exception, ErrorCode.AUTH_ACCOUNT_DISABLED, Map.of());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(
+            AccessDeniedException exception,
+            HttpServletRequest request
+    ) {
+        return build(request, exception, ErrorCode.AUTH_ACCESS_DENIED, Map.of());
     }
 
     @ExceptionHandler(Exception.class)
