@@ -12,6 +12,9 @@ spring:
     url: jdbc:postgresql://localhost:5432/school_task21_db
     username: postgres
     password: ${POSTGRES_PASSWORD}
+    hikari:
+      data-source-properties:
+        logServerErrorDetail: false
   jpa:
     hibernate:
       ddl-auto: validate
@@ -33,14 +36,44 @@ spring:
       hibernate.javax.cache:
         provider: org.ehcache.jsr107.EhcacheCachingProvider
         uri: ehcache.xml
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
   liquibase:
     enabled: true
     change-log: classpath:db/changelog/db.changelog-master.yaml
     contexts: dev
 
+app:
+  jwt:
+    secret: ${JWT_SECRET:}
+    issuer: school-api
+    access-token-ttl: ${JWT_ACCESS_TTL:15m}
+    refresh-token-ttl: ${JWT_REFRESH_TTL:7d}
+  security:
+    token-cleanup-cron: "${TOKEN_CLEANUP_CRON:0 0 * * * *}"
+    admin:
+      username: ${ADMIN_USERNAME:admin}
+      email: ${ADMIN_EMAIL:admin@school.az}
+      password: ${ADMIN_PASSWORD:}
+
 logging:
+  pattern:
+    level: "%5p [%X{traceId:-}] [%X{username:-anonymous}]"
+  file:
+    name: logs/app.log
   level:
     org.hibernate.cache: debug
     org.springframework.orm.jpa.JpaTransactionManager: debug
     org.springframework.jdbc.support.JdbcTransactionManager: debug
     org.springframework.transaction: trace
+    az.iktex.organization.structure.testders.logging.LoggingAspect: debug
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    try-it-out-enabled: true

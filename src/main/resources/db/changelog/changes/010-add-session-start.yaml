@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-1
+      author: VagifPashayev
+      changes:
+        - sql:
+            sql: |
+              ALTER TABLE auth_tokens ADD COLUMN session_started_at TIMESTAMP WITH TIME ZONE;
+              UPDATE auth_tokens SET session_started_at = issued_at;
+              ALTER TABLE auth_tokens ALTER COLUMN session_started_at SET NOT NULL;
+      rollback:
+        - dropColumn:
+            tableName: auth_tokens
+            columnName: session_started_at
