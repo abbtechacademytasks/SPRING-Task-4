@@ -1,5 +1,6 @@
 package az.iktex.organization.structure.testders.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -87,6 +88,7 @@ public class UserController {
             summary = "Delete user",
             description = "Missing user returns 404 (ERR-2600)."
     )
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable("id") Long id) {
@@ -119,6 +121,7 @@ public class UserController {
             summary = "Delete user passport",
             description = "Missing user or passport returns 404 (ERR-2600/ERR-2604)."
     )
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}/passport")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deletePassport(@PathVariable("id") Long id) {
